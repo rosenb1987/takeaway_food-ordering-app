@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Takeaway Menu</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .cart-badge {
+      font-size: 0.75rem;
+      background-color: yellow;
+      color: black;
+      position: absolute;
+      top: 2px;
+      right: -10px;
+      border-radius: 50%;
+      padding: 2px 6px;
+    }
+    .position-relative {
+      position: relative;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-danger">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="index.html">MENU</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+        <ul class="navbar-nav align-items-center">
+          <li class="nav-item position-relative">
+            <a class="nav-link" href="cart.html">
+              🛒 Cart <span class="cart-badge d-none" id="cart-count">0</span>
+            </a>
+          </li>
+          <li class="nav-item d-none" id="nav-orders"><a class="nav-link" href="order-history.html"> My Orders</a></li>
+          <li class="nav-item d-none" id="nav-profile"><a class="nav-link" href="my-profile.html"> My Profile</a></li>
+          <li class="nav-item d-none" id="nav-admin"><a class="nav-link" href="admin.html"> Admin</a></li>
+          <li class="nav-item" id="nav-login"><a class="nav-link" href="login.html">🔐 Login</a></li>
+          <li class="nav-item" id="nav-register"><a class="nav-link" href="register.html"> Register</a></li>
+          <li class="nav-item d-none" id="nav-user"><span class="nav-link text-white fw-bold" id="welcome-user"></span></li>
+          <li class="nav-item d-none" id="nav-logout"><button class="btn btn-outline-light btn-sm ms-2" onclick="logout()"> Logout</button></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Menu Items -->
+  <div class="container mt-4">
+    <div id="menu-items" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+      <!-- JS inserts menu items here -->
+    </div>
+  </div>
+
+  <!-- Quantity Modal -->
+  <div class="modal fade" id="quantityModal" tabindex="-1" aria-labelledby="quantityModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content shadow">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="quantityModalLabel">Select Quantity</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <input type="number" id="quantityInput" class="form-control text-center" min="1" value="1" style="max-width: 80px; margin: auto;" />
+        </div>
+        <div class="modal-footer justify-content-center">
+          <button type="button" class="btn btn-success" id="quantityConfirmBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toppings Modal -->
+  <div class="modal fade" id="toppingModal" tabindex="-1" aria-labelledby="toppingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content shadow">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title">Choose Toppings for <span id="toppingPizzaName">Pizza</span></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="toppingsForm"></form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" id="confirmToppingsBtn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap + Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="script.js"></script>
+
+  <script>
+    function logout() {
+      localStorage.removeItem("user");
+      window.location.href = "login.html";
+    }
+
+    function updateCartCount() {
+      const cart = JSON.parse(localStorage.getItem("cart")) || [];
+      const countSpan = document.getElementById("cart-count");
+      if (cart.length > 0) {
+        const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+        countSpan.textContent = totalItems;
+        countSpan.classList.remove("d-none");
+      } else {
+        countSpan.classList.add("d-none");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      updateCartCount();
+
+      const user = JSON.parse(localStorage.getItem("user"));
+      if (user) {
+        document.getElementById("welcome-user").textContent = ` ${user.username}`;
+        document.getElementById("nav-user").classList.remove("d-none");
+        document.getElementById("nav-logout").classList.remove("d-none");
+        document.getElementById("nav-login").classList.add("d-none");
+        document.getElementById("nav-register").classList.add("d-none");
+        document.getElementById("nav-orders").classList.remove("d-none");
+        document.getElementById("nav-profile").classList.remove("d-none");
+        if (user.role === "Admin" || user.username === "admin") {
+          document.getElementById("nav-admin").classList.remove("d-none");
+        }
+      }
+    });
+  </script>
+</body>
+</html>

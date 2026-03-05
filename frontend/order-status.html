@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Order Status - Takeaway App</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .status-box { display: flex; justify-content: center; gap: 2rem; margin-bottom: 1rem; }
+    .status-step {
+      border-radius: 1.5rem;
+      padding: 0.5rem 1.5rem;
+      font-weight: bold;
+      background: #e9ecef;
+      color: #888;
+      border: 2px solid #dee2e6;
+      min-width: 140px;
+      transition: all 0.25s;
+    }
+    .status-step.active, .status-step[data-active="true"] {
+      background: #dc3545 !important;
+      color: #fff;
+      border-color: #b71c1c;
+      box-shadow: 0 0 10px #dc354580;
+    }
+    @media (max-width: 500px) {
+      .status-box { flex-direction: column; gap: .5rem; }
+      .status-step { min-width: unset; width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body class="bg-light">
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-danger">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="index.html"> MENU</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarStatus">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarStatus">
+        <ul class="navbar-nav align-items-center">
+          <li class="nav-item"><a class="nav-link" href="index.html"> Home</a></li>
+          <li class="nav-item d-none" id="nav-admin"><a class="nav-link" href="admin.html"> Admin</a></li>
+          <li class="nav-item" id="nav-login"><a class="nav-link" href="login.html">🔐 Login</a></li>
+          <li class="nav-item" id="nav-register"><a class="nav-link" href="register.html"> Register</a></li>
+          <li class="nav-item d-none" id="nav-user"><span class="nav-link text-white fw-bold" id="welcome-user"></span></li>
+          <li class="nav-item d-none" id="nav-logout"><button class="btn btn-outline-light btn-sm ms-2" onclick="logout()"> Logout</button></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mt-5">
+    <div class="card shadow-sm p-4">
+      <h2 class="text-center mb-3">Your Order Status</h2>
+      <div id="order-info" class="mb-3 text-center text-muted">Loading your order…</div>
+      <div id="user-details" class="mb-3 text-center text-secondary small fw-semibold"></div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered text-center align-middle">
+          <thead class="table-dark">
+            <tr>
+              <th>Item</th>
+              <th>Toppings</th>
+              <th>Quantity</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody id="order-items">
+            <tr><td colspan="4" class="text-muted">Loading items…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="status-box text-center my-4">
+        <div class="status-step" id="step-ordered">Ordered</div>
+        <div class="status-step" id="step-preparing">Preparing</div>
+        <div class="status-step" id="step-ready">Ready for Pickup</div>
+      </div>
+      <div class="text-center">
+        <a href="index.html" class="btn btn-outline-primary">← Back to Menu</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100;"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function showToast(message, type = "success") {
+      const toast = document.createElement("div");
+      toast.className = `toast align-items-center text-white bg-${type} border-0 show`;
+      toast.setAttribute("role", "alert");
+      toast.setAttribute("aria-live", "assertive");
+      toast.setAttribute("aria-atomic", "true");
+      toast.innerHTML = `
+        <div class="d-flex">
+          <div class="toast-body">${message}</div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      `;
+      document.getElementById("toast-container").appendChild(toast);
+      setTimeout(() => toast.remove(), 4000);
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      // NAV BAR USER LOGIC
+      const user = JSON.parse(localStorage.getItem("user"));
+      if (user) {
+        document.getElementById("welcome-user").textContent = ` ${user.username}`;
+        document.getElementById("nav-user").classList.remove("d-none");
+        document.getElementById("nav-logout").classList.remove("d-none");
+        document.getElementById("nav-login").classList.add("d-none");
+        document.getElementById("nav-register").classList.add("d-none");
+        if (user.role === "Admin") document.getElementById("nav-admin").classList.remove("d-none");
+      }
+
+      const orderId = localStorage.getItem("lastOrderId");
+      if (!orderId) {
+        document.getElementById("order-info").textContent = "⚠️ No order to display.";
+        return;
+      }
+
+      try {
+        const resp = await fetch(`http://localhost:5000/order-status/${orderId}`);
+        const { success, order, items, message } = await resp.json();
+        if (!success) {
+          document.getElementById("order-info").textContent = message || "⚠️ Could not load order.";
+          return;
+        }
+
+        // Info
+        document.getElementById("order-info").innerHTML =
+          `<span class="text-success">Thank you for your order! Order #${order.id} was placed on <b>${new Date(order.order_date).toLocaleString()}</b></span>`;
+        document.getElementById("user-details").innerHTML =
+          `<div><strong>Address:</strong> ${order.address || "N/A"} &nbsp;|&nbsp; <strong>Phone:</strong> ${order.phone || "N/A"}</div>`;
+
+        // Table
+        const tbody = document.getElementById("order-items");
+        tbody.innerHTML = "";
+        let total = 0;
+        items.forEach(it => {
+          const sub = it.item_price * it.quantity;
+          total += sub;
+          const tops = it.toppings.length
+            ? it.toppings.map(t => `<span class="badge bg-info me-1">${t.name} (£${parseFloat(t.price).toFixed(2)})</span>`).join("")
+            : `<span class="text-muted">None</span>`;
+          tbody.innerHTML += `
+            <tr>
+              <td class="fw-bold">${it.menu_name}</td>
+              <td>${tops}</td>
+              <td>${it.quantity}</td>
+              <td>£${sub.toFixed(2)}</td>
+            </tr>
+          `;
+        });
+        tbody.innerHTML += `
+          <tr class="table-light fw-bold">
+            <td colspan="3" class="text-end">Total:</td>
+            <td>£${total.toFixed(2)}</td>
+          </tr>
+        `;
+
+        // STATUS BAR HIGHLIGHT
+        const statusMap = {
+          "Ordered": "step-ordered",
+          "Preparing": "step-preparing",
+          "Ready for Pickup": "step-ready"
+        };
+        Object.values(statusMap).forEach(id => {
+          document.getElementById(id).classList.remove("active");
+          document.getElementById(id).setAttribute("data-active", "false");
+        });
+        if (order.status && statusMap[order.status]) {
+          document.getElementById(statusMap[order.status]).classList.add("active");
+          document.getElementById(statusMap[order.status]).setAttribute("data-active", "true");
+        }
+
+      } catch (e) {
+        document.getElementById("order-info").textContent = "❌ Error loading order.";
+      }
+    });
+
+    function logout() {
+      localStorage.removeItem("user");
+      showToast("Logged out!", "info");
+      window.location.href = "login.html";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Panel - All Orders</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-danger">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="index.html"> MENU</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarAdmin">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse justify-content-end" id="navbarAdmin">
+      <ul class="navbar-nav align-items-center">
+        <li class="nav-item"><a class="nav-link" href="index.html"> Home</a></li>
+        <li class="nav-item d-none" id="nav-admin"><a class="nav-link active" href="admin.html"> Admin</a></li>
+        <li class="nav-item" id="nav-login"><a class="nav-link" href="login.html"> Login</a></li>
+        <li class="nav-item" id="nav-register"><a class="nav-link" href="register.html"> Register</a></li>
+        <li class="nav-item d-none" id="nav-user"><span class="nav-link text-white fw-bold" id="welcome-user"></span></li>
+        <li class="nav-item d-none" id="nav-logout"><button class="btn btn-outline-light btn-sm ms-2" onclick="logout()"> Logout</button></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-5">
+  <div class="card shadow-sm p-4 mb-4">
+    <h2 class="text-center mb-4">Admin Panel - All Orders</h2>
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle text-center">
+        <thead class="table-dark">
+          <tr>
+            <th>Order ID</th>
+            <th>User</th>
+            <th>Total</th>
+            <th>Items</th>
+            <th>Manage Toppings</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Update</th>
+            <th>Delete</th>
+          </tr>
+        </thead>
+        <tbody id="admin-orders">
+          <tr><td colspan="9" class="text-muted">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Toppings Modal (per order) -->
+<div class="modal fade" id="orderToppingsModal" tabindex="-1" aria-labelledby="orderToppingsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-white">
+        <h5 class="modal-title" id="orderToppingsModalLabel">Manage Toppings & Quantity for Order <span id="modalOrderId"></span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" id="closeToppingsModalBtn"></button>
+      </div>
+      <div class="modal-body" id="order-toppings-body">
+        <div class="text-center text-muted">Loading items...</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal" id="closeToppingsFooterBtn">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100;"></div>
+
+<!-- Delete Confirmation Modal for Orders -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="deleteConfirmLabel">Delete Order</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to delete this order?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let deleteOrderId = null;
+const toppingEligibleKeywords = ["pizza"];
+
+function isToppingEligible(menuName) {
+  return toppingEligibleKeywords.some(keyword =>
+    menuName.toLowerCase().includes(keyword)
+  );
+}
+
+function loadAdminOrders() {
+  fetch("http://localhost:5000/admin/orders")
+    .then(res => res.json())
+    .then(data => {
+      const table = document.getElementById("admin-orders");
+      table.innerHTML = "";
+
+      if (!data.success || !data.orders.length) {
+        table.innerHTML = `<tr><td colspan="9" class="text-muted">No orders found.</td></tr>`;
+        return;
+      }
+
+      data.orders.forEach(order => {
+        const badge = `<span class="badge bg-secondary">${order.status}</span>`;
+        const formattedDate = new Date(order.order_date).toLocaleDateString("en-GB");
+        let itemsHtml = "-";
+        let hasPizza = false;
+        if (order.items && order.items.length) {
+          itemsHtml = order.items.map(item => {
+            let toppingsText = "";
+            if (item.toppings && Array.isArray(item.toppings) && item.toppings.length) {
+              toppingsText = ` <span class="text-muted">[${item.toppings.join(", ")}]</span>`;
+            }
+            if (isToppingEligible(item.menu_name)) hasPizza = true;
+            return `<div>${item.menu_name} x${item.quantity}${toppingsText}</div>`;
+          }).join("");
+        }
+        table.innerHTML += `
+          <tr>
+            <td>${order.id}</td>
+            <td>${order.username}</td>
+            <td>£${parseFloat(order.total).toFixed(2)}</td>
+            <td>${itemsHtml}</td>
+            <td>
+              <button class="btn btn-sm btn-info" onclick="showOrderToppingsModal(${order.id})">Manage Toppings / Quantity</button>
+            </td>
+            <td>${badge}</td>
+            <td>${formattedDate}</td>
+            <td>
+              <select class="form-select form-select-sm" onchange="updateStatus(${order.id}, this.value)">
+                <option selected disabled>Change...</option>
+                <option value="Ordered">Ordered</option>
+                <option value="Preparing">Preparing</option>
+                <option value="Ready for Pickup">Ready for Pickup</option>
+              </select>
+            </td>
+            <td>
+              <button class="btn btn-sm btn-danger" onclick="confirmDelete(${order.id})">🗑️</button>
+            </td>
+          </tr>`;
+      });
+    })
+    .catch(error => {
+      console.error("Admin order fetch error:", error);
+      showToast("❌ Failed to load orders", "danger");
+    });
+}
+
+function showToast(message, type = "success") {
+  const toast = document.createElement("div");
+  toast.className = `toast align-items-center text-white bg-${type} border-0 show`;
+  toast.setAttribute("role", "alert");
+  toast.innerHTML = `
+    <div class="d-flex">
+      <div class="toast-body">${message}</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>`;
+  document.getElementById("toast-container").appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+function updateStatus(orderId, newStatus) {
+  fetch(`http://localhost:5000/admin/update-status/${orderId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: newStatus })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      showToast("✅ Status updated!");
+      loadAdminOrders();
+    } else {
+      showToast("❌ Failed to update status", "danger");
+    }
+  })
+  .catch(err => {
+    console.error("Status update error:", err);
+    showToast("❌ Server error", "danger");
+  });
+}
+
+function confirmDelete(orderId) {
+  deleteOrderId = orderId;
+  const modal = new bootstrap.Modal(document.getElementById("deleteConfirmModal"));
+  modal.show();
+}
+
+document.getElementById("confirmDeleteBtn").addEventListener("click", () => {
+  if (!deleteOrderId) return;
+
+  fetch(`http://localhost:5000/admin/delete-order/${deleteOrderId}`, {
+    method: "DELETE"
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      showToast("🗑️ Order deleted!", "warning");
+      loadAdminOrders();
+    } else {
+      showToast("❌ Failed to delete order", "danger");
+    }
+  })
+  .catch(err => {
+    console.error("Delete error:", err);
+    showToast("❌ Server error", "danger");
+  });
+
+  bootstrap.Modal.getInstance(document.getElementById("deleteConfirmModal")).hide();
+  deleteOrderId = null;
+});
+
+// --- PER-ORDER TOPPINGS AND QUANTITY MANAGEMENT ---
+function showOrderToppingsModal(orderId) {
+  document.getElementById("modalOrderId").textContent = orderId;
+  const modalBody = document.getElementById("order-toppings-body");
+  modalBody.innerHTML = '<div class="text-center text-muted">Loading items...</div>';
+  fetch(`http://localhost:5000/admin/order/${orderId}/items`)
+    .then(res => res.json())
+    .then(data => {
+      if (!data.success || !data.items.length) {
+        modalBody.innerHTML = '<div class="text-danger">No items found for this order.</div>';
+        return;
+      }
+      let html = `<div class="table-responsive"><table class="table table-bordered align-middle text-center">
+        <thead class="table-light"><tr><th>Item</th><th>Quantity</th><th>Toppings</th><th>Add Topping</th></tr></thead><tbody>`;
+      data.items.forEach(item => {
+        let toppingsHtml = "";
+        if (item.toppings && item.toppings.length) {
+          toppingsHtml = item.toppings.map(top =>
+            `<span class="badge bg-info me-1">${top.name}
+              <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-1" onclick="removeToppingFromItem(${item.order_item_id},${top.id},${orderId})">&times;</button>
+            </span>`).join(" ");
+        } else {
+          toppingsHtml = "<span class='text-muted'>None</span>";
+        }
+        html += `<tr>
+          <td class="fw-bold">${item.menu_name}</td>
+          <td>
+            <div class="d-flex justify-content-center align-items-center">
+              <button class="btn btn-sm btn-outline-secondary me-2" onclick="updateOrderItemQuantity(${item.order_item_id},${item.quantity-1},${orderId})" ${item.quantity <= 1 ? "disabled" : ""}>-</button>
+              <span class="fw-bold">${item.quantity}</span>
+              <button class="btn btn-sm btn-outline-secondary ms-2" onclick="updateOrderItemQuantity(${item.order_item_id},${item.quantity+1},${orderId})">+</button>
+            </div>
+          </td>
+          <td>${toppingsHtml}</td>
+          <td>
+            ${isToppingEligible(item.menu_name) ? `
+            <form class="add-topping-form" data-itemid="${item.order_item_id}" data-orderid="${orderId}">
+              <div class="input-group input-group-sm">
+                <select class="form-select form-select-sm" name="toppingId" required>
+                  <option value="">Select topping...</option>
+                </select>
+                <button class="btn btn-success btn-sm" type="submit">Add</button>
+              </div>
+            </form>
+            ` : `<span class="text-muted">Not available</span>`}
+          </td>
+        </tr>`;
+      });
+      html += "</tbody></table></div>";
+      modalBody.innerHTML = html;
+      // Only populate selects for eligible rows
+      fetch("http://localhost:5000/admin/toppings")
+        .then(res => res.json())
+        .then(toppingData => {
+          if (!toppingData.success) return;
+          document.querySelectorAll('.add-topping-form').forEach(form => {
+            const select = form.querySelector('select');
+            select.innerHTML = `<option value="">Select topping...</option>`;
+            toppingData.toppings.forEach(top =>
+              select.innerHTML += `<option value="${top.id}">${top.name} (£${parseFloat(top.price).toFixed(2)})</option>`
+            );
+            form.onsubmit = function(e) {
+              e.preventDefault();
+              const itemId = form.getAttribute('data-itemid');
+              const orderId = form.getAttribute('data-orderid');
+              const toppingId = select.value;
+              if (!toppingId) return;
+              fetch(`http://localhost:5000/admin/order-item/${itemId}/toppings`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ toppingId })
+              })
+              .then(res => res.json())
+              .then(resp => {
+                if (resp.success) {
+                  showToast("✅ Topping added!");
+                  showOrderToppingsModal(orderId);
+                  loadAdminOrders();
+                } else {
+                  showToast("❌ Could not add topping", "danger");
+                }
+              });
+            };
+          });
+        });
+    });
+
+  // --- FIX MODAL BACKDROP/SCROLL ---
+  setTimeout(() => {
+    document.body.classList.remove('modal-open');
+    document.querySelectorAll('.modal-backdrop').forEach(e => e.remove());
+    document.body.style = "";
+  }, 10);
+
+  const modal = new bootstrap.Modal(document.getElementById("orderToppingsModal"));
+  modal.show();
+
+  document.getElementById("orderToppingsModal").addEventListener('hidden.bs.modal', function cleanupBackdrop() {
+    setTimeout(() => {
+      document.body.classList.remove('modal-open');
+      document.querySelectorAll('.modal-backdrop').forEach(e => e.remove());
+      document.body.style = "";
+    }, 10);
+    document.getElementById("orderToppingsModal").removeEventListener('hidden.bs.modal', cleanupBackdrop);
+  });
+}
+
+// --- Admin can change quantity for any order item ---
+function updateOrderItemQuantity(orderItemId, newQuantity, orderId) {
+  if (newQuantity < 1) return;
+  fetch(`http://localhost:5000/admin/order-item/${orderItemId}/quantity`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ quantity: newQuantity })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      showToast("✅ Quantity updated!");
+      showOrderToppingsModal(orderId);
+      loadAdminOrders();
+    } else {
+      showToast("❌ Failed to update quantity", "danger");
+    }
+  });
+}
+
+function removeToppingFromItem(itemId, toppingId, orderId) {
+  fetch(`http://localhost:5000/admin/order-item/${itemId}/toppings/${toppingId}`, {
+    method: "DELETE"
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      showToast("🗑️ Topping removed!", "warning");
+      showOrderToppingsModal(orderId);
+      loadAdminOrders();
+    } else {
+      showToast("❌ Failed to remove topping", "danger");
+    }
+  });
+}
+
+function logout() {
+  localStorage.removeItem("user");
+  showToast("Logged out!", "info");
+  window.location.href = "login.html";
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (user) {
+    document.getElementById("welcome-user").textContent = ` ${user.username}`;
+    document.getElementById("nav-user").classList.remove("d-none");
+    document.getElementById("nav-logout").classList.remove("d-none");
+    document.getElementById("nav-login").classList.add("d-none");
+    document.getElementById("nav-register").classList.add("d-none");
+    if (user.role === "Admin" || user.username === "admin") {
+      document.getElementById("nav-admin").classList.remove("d-none");
+    }
+  }
+  loadAdminOrders();
+});
+</script>
+</body>
+</html>

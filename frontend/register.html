@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Register - Takeaway App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body class="bg-light">
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-danger">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="index.html">MENU</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarRegister">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse justify-content-end" id="navbarRegister">
+      <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="cart.html">Cart</a></li>
+        <li class="nav-item"><a class="nav-link" href="login.html">🔐 Login</a></li>
+        <li class="nav-item"><a class="nav-link active" href="register.html">Register</a></li>
+        <li class="nav-item d-none" id="nav-user">
+          <span class="nav-link text-white fw-bold" id="welcome-user"></span>
+        </li>
+        <li class="nav-item d-none" id="nav-logout">
+          <button class="btn btn-outline-light btn-sm ms-2" onclick="logout()">Logout</button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Register Form -->
+<div class="container d-flex justify-content-center align-items-center" style="min-height: 85vh;">
+  <div class="col-md-6 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="text-center mb-4">Registration</h3>
+
+        <form id="register-form">
+          <div class="mb-3">
+            <label for="firstName" class="form-label">First name</label>
+            <input type="text" class="form-control" id="firstName" placeholder="Insert first name" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="lastName" class="form-label">Last name</label>
+            <input type="text" class="form-control" id="lastName" placeholder="Insert last name" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="register-email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="register-email" placeholder="Insert email" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="phone" class="form-label">Phone number</label>
+            <input type="tel" class="form-control" id="phone" placeholder="Insert phone number" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="register-username" class="form-label">Username</label>
+            <input type="text" class="form-control" id="register-username" placeholder="Insert username" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="register-password" class="form-label">Password</label>
+            <input type="password" class="form-control" id="register-password" placeholder="Insert password" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="address" class="form-label">Address</label>
+            <input type="text" class="form-control" id="address" placeholder="Insert address" required>
+          </div>
+
+          <button type="submit" class="btn btn-success w-100">Register</button>
+        </form>
+
+        <p class="text-center mt-3">
+          Already have an account? <a href="login.html">Login here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 9999">
+  <div id="liveToast" class="toast align-items-center text-white bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body" id="toast-body"></div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function showToast(message, type = "success") {
+    const toastBody = document.getElementById("toast-body");
+    const toastElement = document.getElementById("liveToast");
+
+    toastBody.textContent = message;
+    toastElement.classList.remove("bg-danger", "bg-success", "bg-warning", "bg-dark");
+    toastElement.classList.add("bg-" + (type === "danger" ? "danger" : "success"));
+
+    const toast = new bootstrap.Toast(toastElement);
+    toast.show();
+  }
+
+  function logout() {
+    localStorage.removeItem("user");
+    showToast("Logged out", "success");
+    setTimeout(() => window.location.href = "login.html", 1000);
+  }
+
+  document.getElementById("register-form")?.addEventListener("submit", e => {
+    e.preventDefault();
+
+    const data = {
+      first_name: document.getElementById("firstName").value.trim(),
+      last_name: document.getElementById("lastName").value.trim(),
+      email: document.getElementById("register-email").value.trim(),
+      phone: document.getElementById("phone").value.trim(),
+      username: document.getElementById("register-username").value.trim(),
+      password: document.getElementById("register-password").value,
+      address: document.getElementById("address").value.trim(),
+      role: "User"
+    };
+
+    for (let key in data) {
+      if (!data[key]) {
+        showToast("⚠️ Please fill in all fields.", "danger");
+        return;
+      }
+    }
+
+    fetch("http://localhost:5000/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(result => {
+      if (result.success) {
+        showToast("✅ Registered successfully!", "success");
+        setTimeout(() => window.location.href = "login.html", 1500);
+      } else {
+        showToast("❌ " + (result.message || "Registration failed"), "danger");
+      }
+    })
+    .catch(err => {
+      console.error("Registration error:", err);
+      showToast("❌ Server error occurred", "danger");
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+/*  Background & Overlay */
+body {
+  background-image: url('images/food-background.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  font-family: 'Arial', sans-serif;
+  padding-bottom: 50px;
+  position: relative;
+}
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(255, 255, 255, 0.85);
+  z-index: -1;
+}
+
+/*  Headings */
+h1, h2, h3, h4, h5 {
+  color: #343a40;
+  font-weight: 600;
+}
+
+/*  Navigation Bar */
+.navbar {
+  background-color: #dc3545 !important;
+}
+.navbar-brand, .nav-link {
+  color: #fff !important;
+  font-weight: 500;
+}
+.navbar-brand:hover, .nav-link:hover {
+  color: #f8f9fa !important;
+}
+
+/*  Card Styling */
+.card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border: none;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+}
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+}
+
+/*  Menu Images */
+.card-img-top {
+  height: 200px;
+  object-fit: cover;
+  border-top-left-radius: 15px;
+  border-top-right-radius: 15px;
+}
+
+/*  Price Styling */
+.price {
+  font-size: 1.25rem;
+  font-weight: bold;
+  color: #28a745;
+}
+
+/*  Button Styling */
+.btn-primary, .btn-success, .btn-danger, .btn-outline-danger {
+  font-weight: bold;
+  border-radius: 8px;
+}
+.btn-primary:active, .btn-success:active, .btn-danger:active {
+  transform: scale(0.95);
+  transition: transform 0.1s ease;
+}
+
+/*  Badges for Toppings */
+.badge {
+  font-size: 0.8rem;
+  margin: 2px;
+}
+
+/*  Tables */
+.table {
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.table th {
+  background-color: #343a40;
+  color: #fff;
+  text-align: center;
+}
+.table td {
+  vertical-align: middle;
+  text-align: center;
+}
+
+/*  Order Status */
+.status-box {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0;
+}
+.status-step {
+  flex: 1;
+  margin: 0 5px;
+  padding: 10px;
+  border-radius: 10px;
+  background-color: #dee2e6;
+  color: #495057;
+  font-weight: bold;
+  transition: all 0.3s ease-in-out;
+}
+.status-step.active {
+  background-color: #28a745;
+  color: #fff;
+  transform: scale(1.05);
+}
+
+/*  Modals (Toppings & Quantity) */
+.modal-content {
+  border-radius: 15px;
+}
+.modal-header {
+  background-color: #007bff;
+  color: white;
+  border-top-left-radius: 15px;
+  border-top-right-radius: 15px;
+}
+
+/*  Auth Buttons */
+#auth-buttons .btn {
+  width: 120px;
+}
+
+/*  Status Container Wrapper */
+.status-container {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+/*  Admin Panel Badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 20px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  border-radius: 999px;
+  white-space: nowrap;
+  background-color: #dee2e6;
+  color: #333;
+  min-width: 150px;
+  max-width: 180px;
+  text-align: center;
+  line-height: 1.2;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status-badge.Ordered {
+  background-color: #ffc107;
+  color: #212529;
+}
+.status-badge.Preparing {
+  background-color: #17a2b8;
+  color: white;
+}
+.status-badge.Ready {
+  background-color: #28a745;
+  color: white;
+}
+.status-badge.Completed {
+  background-color: #6c757d;
+  color: white;
+}
+
+/*  Registration & Login Fields */
+input.form-control,
+select.form-select {
+  border-radius: 8px;
+}
+
+/*  Toast Alerts */
+.toast {
+  z-index: 1055;
+  max-width: 300px;
+  font-size: 0.9rem;
+}
+.toast-body {
+  font-weight: 500;
+}
+.toast.show {
+  animation: fadeIn 0.5s ease-in-out;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/*  Alerts */
+.alert {
+  border-radius: 10px;
+}
+
+/*  Order Cards */
+.order-card {
+  background: #fff;
+  border-radius: 15px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  margin-bottom: 1rem;
+  padding: 1rem 1.5rem;
+}
+.order-label {
+  font-weight: bold;
+  color: #555;
+}
+.order-value {
+  font-weight: 500;
+  color: #000;
+}
+
+/*  Hide "Show items" button globally if needed */
+.btn-items {
+  display: none !important;
+}
+
+/*  Responsive Fixes */
+@media (max-width: 576px) {
+  .status-box {
+    flex-direction: column;
+    align-items: center;
+  }
+  .status-step {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  .status-container {
+    justify-content: center;
+    margin-top: 10px;
+  }
+}
